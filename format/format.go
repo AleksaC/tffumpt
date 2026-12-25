@@ -849,9 +849,10 @@ func formatMap(tokens hclwrite.Tokens, pos int, ctx Context) (hclwrite.Tokens, i
 			res, pos = formatString(tokens, pos, ctx)
 			// remove useless quotes
 			if len(res) == 3 && res[1].Type == hclsyntax.TokenQuotedLit {
-				value, _ := hclsyntax.ParseStringLiteralToken(hclsyntax.Token{Type: res[1].Type, Bytes: res[1].Bytes})
-				// we cannot unquote unless it's a valid identifier
-				if IsIdentifier(value) {
+				value := string(res[1].Bytes)
+				// only unquote valid identifiers except for `for` which is
+				// reserved for map literals inside
+				if IsIdentifier(value) && value != "for" {
 					res = hclwrite.Tokens{&hclwrite.Token{
 						// important to set teokn type to identifier, otherwise we may lose spaces!
 						Type:         hclsyntax.TokenIdent,
@@ -1130,11 +1131,11 @@ func isClosingBracket(token *hclwrite.Token) bool {
 // https://developer.hashicorp.com/terraform/language/syntax/configuration#identifiers
 func IsIdentifier(s string) bool {
 	for i, r := range s {
+		// first character cannot be a digit or '-'
+		if i == 0 && (unicode.IsDigit(r) || r == '-') {
+			return false
+		}
 		if unicode.IsDigit(r) {
-			// first character cannot be a digit
-			if i == 0 {
-				return false
-			}
 			continue
 		}
 		if !unicode.IsLetter(r) && r != '-' && r != '_' {
