@@ -417,6 +417,12 @@ func TestFormatComments(t *testing.T) {
 			Target:   []byte("#\n"),
 		},
 		{
+			Name:     "EmptyCommentFollowedByNewline",
+			Filename: "test.tf",
+			Source:   []byte("#\n# test\n"),
+			Target:   []byte("#\n# test\n"),
+		},
+		{
 			Name:     "DoubleSlash",
 			Filename: "test.tf",
 			Source:   []byte("// this is a comment\n"),

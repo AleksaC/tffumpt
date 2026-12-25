@@ -1274,7 +1274,7 @@ func formatComment(token hclsyntax.Token) []byte {
 	}
 
 	// we don't insert space if the comment is followed by #, not to mess with shapes drawn using #
-	if len(res) > 1 && res[1] != ' ' && res[1] != '#' {
+	if len(res) > 1 && res[1] != ' ' && res[1] != '\n' && res[1] != '#' {
 		res = slices.Insert(res, 1, ' ')
 	}
 
