@@ -772,6 +772,24 @@ func TestFormatMaps(t *testing.T) {
 			Target:   []byte("locals {\n  map = {\n    \"eks.amazonaws.com/role-arn\" = \"...\"\n  }\n}\n"),
 		},
 		{
+			Name:     "UsefulQuotesForKeyword",
+			Filename: "test.tf",
+			Source:   []byte("locals {\n  map = {\n    \"for\" = \"bar\"\n  }\n}\n"),
+			Target:   []byte("locals {\n  map = {\n    \"for\" = \"bar\"\n  }\n}\n"),
+		},
+		{
+			Name:     "UsefulQuotesLeadingDash",
+			Filename: "test.tf",
+			Source:   []byte("locals {\n  map = {\n    \"-foo\" = \"bar\"\n  }\n}\n"),
+			Target:   []byte("locals {\n  map = {\n    \"-foo\" = \"bar\"\n  }\n}\n"),
+		},
+		{
+			Name:     "UsefulQuotesEscapeSequence",
+			Filename: "test.tf",
+			Source:   []byte("locals {\n  map = {\n    \"\\u0066oo\" = \"bar\"\n  }\n}\n"),
+			Target:   []byte("locals {\n  map = {\n    \"\\u0066oo\" = \"bar\"\n  }\n}\n"),
+		},
+		{
 			Name:     "UselessComma",
 			Filename: "test.tf",
 			Source:   []byte("locals {\n  map = {\n    a = \"b\",\n    b = \"c\",\n  }\n}\n"),
