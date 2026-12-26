@@ -827,7 +827,7 @@ func formatMap(tokens hclwrite.Tokens, pos int, ctx Context) (hclwrite.Tokens, i
 
 			// bare expressions are valid keys in tf (e.g. `var.a + 5`),
 			// we wrap them in parens unless used in providers attribute
-			if ctx.blockType == "module" && ctx.attributeName == "providers" {
+			if ctx.attributeName == "providers" && (ctx.blockType == "module" || ctx.blockType == "run") {
 				break
 			}
 
