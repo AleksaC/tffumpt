@@ -832,6 +832,12 @@ func TestFormatMaps(t *testing.T) {
 			Target:   []byte("module \"foo\" {\n  source = \"./foo\"\n\n  providers = {\n    bar.baz = bar.baz\n  }\n}\n"),
 		},
 		{
+			Name:     "MapBareExpressionProviderTestRun",
+			Filename: "test.tftest.hcl",
+			Source:   []byte("run \"foo\" {\n  providers = {\n    bar.baz = bar.baz\n  }\n}\n"),
+			Target:   []byte("run \"foo\" {\n  providers = {\n    bar.baz = bar.baz\n  }\n}\n"),
+		},
+		{
 			Name:     "MapBareExpressionProviderFalsePositive",
 			Filename: "test.tf",
 			Source:   []byte("locals {\n  providers = {\n    var.a + 3 = \"b\"\n  }\n}\n"),
