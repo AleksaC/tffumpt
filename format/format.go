@@ -148,8 +148,11 @@ func formatStringLiteral(tokens hclwrite.Tokens, pos int, ctx Context, terminato
 			res = append(res, tokens[pos])
 		case hclsyntax.TokenTemplateControl:
 			formattedTokens = append(formattedTokens, tokens[pos])
-
 			pos++
+
+			res, pos = collapseNewlines(tokens, pos)
+			formattedTokens = append(formattedTokens, res...)
+
 			directive := tokens[pos]
 			formattedTokens = append(formattedTokens, directive)
 

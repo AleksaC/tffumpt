@@ -115,6 +115,12 @@ func TestParsing(t *testing.T) {
 			Target:   []byte("locals {\n  foo = \"%{for k, v in [\"a\", \"b\"]}${v}%{endfor}\"\n}\n"),
 		},
 		{
+			Name:     "DirectiveForKeyValueLeadingNewline",
+			Filename: "test.tf",
+			Source:   []byte("locals {\n  foo = \"%{\n  for k, v in [\"a\", \"b\"]}${v}%{endfor}\"\n}\n"),
+			Target:   []byte("locals {\n  foo = \"%{\n  for k, v in [\"a\", \"b\"]}${v}%{endfor}\"\n}\n"),
+		},
+		{
 			Name:     "DirectiveMultiline",
 			Filename: "test.tf",
 			Source:   []byte("locals {\n  foo = \"%{if var.foo\n  && contains([\"a\"], (var.bar))} big %{endif}\"\n}\n"),
