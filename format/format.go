@@ -128,11 +128,12 @@ func formatExpression(tokens hclwrite.Tokens, pos int, ctx Context, continueOnNe
 	return formattedTokens, pos
 }
 
-func formatString(tokens hclwrite.Tokens, pos int, ctx Context) (hclwrite.Tokens, int) {
+//nolint:lll
+func formatStringLiteral(tokens hclwrite.Tokens, pos int, ctx Context, terminator hclsyntax.TokenType) (hclwrite.Tokens, int) {
 	var res, formattedTokens hclwrite.Tokens
 
 	for {
-		if tokens[pos].Type == hclsyntax.TokenCQuote {
+		if tokens[pos].Type == terminator {
 			formattedTokens = append(formattedTokens, tokens[pos])
 			pos++
 			break
