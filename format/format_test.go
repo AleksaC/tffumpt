@@ -109,6 +109,24 @@ func TestParsing(t *testing.T) {
 			Target:   []byte("locals {\n  foo = \"%{if var.foo == \"true\"~} big %{~endif}\"\n}\n"),
 		},
 		{
+			Name:     "DirectiveForKeyValue",
+			Filename: "test.tf",
+			Source:   []byte("locals {\n  foo = \"%{for k, v in [\"a\", \"b\"]}${v}%{endfor}\"\n}\n"),
+			Target:   []byte("locals {\n  foo = \"%{for k, v in [\"a\", \"b\"]}${v}%{endfor}\"\n}\n"),
+		},
+		{
+			Name:     "DirectiveForKeyValueLeadingNewline",
+			Filename: "test.tf",
+			Source:   []byte("locals {\n  foo = \"%{\n  for k, v in [\"a\", \"b\"]}${v}%{endfor}\"\n}\n"),
+			Target:   []byte("locals {\n  foo = \"%{\n  for k, v in [\"a\", \"b\"]}${v}%{endfor}\"\n}\n"),
+		},
+		{
+			Name:     "DirectiveMultiline",
+			Filename: "test.tf",
+			Source:   []byte("locals {\n  foo = \"%{if var.foo\n  && contains([\"a\"], (var.bar))} big %{endif}\"\n}\n"),
+			Target:   []byte("locals {\n  foo = \"%{if var.foo\n  && contains([\"a\"], var.bar)} big %{endif}\"\n}\n"),
+		},
+		{
 			Name:     "Heredoc",
 			Filename: "test.tf",
 			Source:   []byte("locals {\n  foo = <<EOT\n    bar\n  EOT\n}\n"),
@@ -131,6 +149,12 @@ func TestParsing(t *testing.T) {
 			Filename: "test.tf",
 			Source:   []byte("locals {\n  foo = <<-EOT\n    %{if var.foo == \"true\"~} \n      big \n    %{~endif}\n  EOT\n}\n"),
 			Target:   []byte("locals {\n  foo = <<-EOT\n    %{if var.foo == \"true\"~} \n      big \n    %{~endif}\n  EOT\n}\n"),
+		},
+		{
+			Name:     "HeredocDirectiveForKeyValue",
+			Filename: "test.tf",
+			Source:   []byte("locals {\n  foo = <<-EOT\n    %{for k, v in { a = 1 } ~}\n    ${k}\n    %{endfor~}\n  EOT\n}\n"),
+			Target:   []byte("locals {\n  foo = <<-EOT\n    %{for k, v in { a = 1 } ~}\n    ${k}\n    %{endfor~}\n  EOT\n}\n"),
 		},
 		{
 			Name:     "Variable",

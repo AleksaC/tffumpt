@@ -128,11 +128,12 @@ func formatExpression(tokens hclwrite.Tokens, pos int, ctx Context, continueOnNe
 	return formattedTokens, pos
 }
 
-func formatString(tokens hclwrite.Tokens, pos int, ctx Context) (hclwrite.Tokens, int) {
+//nolint:lll
+func formatStringLiteral(tokens hclwrite.Tokens, pos int, ctx Context, terminator hclsyntax.TokenType) (hclwrite.Tokens, int) {
 	var res, formattedTokens hclwrite.Tokens
 
 	for {
-		if tokens[pos].Type == hclsyntax.TokenCQuote {
+		if tokens[pos].Type == terminator {
 			formattedTokens = append(formattedTokens, tokens[pos])
 			pos++
 			break
@@ -147,7 +148,29 @@ func formatString(tokens hclwrite.Tokens, pos int, ctx Context) (hclwrite.Tokens
 			res = append(res, tokens[pos])
 		case hclsyntax.TokenTemplateControl:
 			formattedTokens = append(formattedTokens, tokens[pos])
-			res, pos = formatExpression(tokens, pos+1, ctx, true)
+			pos++
+
+			res, pos = collapseNewlines(tokens, pos)
+			formattedTokens = append(formattedTokens, res...)
+
+			directive := tokens[pos]
+			formattedTokens = append(formattedTokens, directive)
+
+			if bytes.Equal(directive.Bytes, []byte("for")) {
+				pos++
+				for {
+					formattedTokens = append(formattedTokens, tokens[pos])
+					pos++
+
+					if bytes.Equal(tokens[pos].Bytes, []byte("in")) {
+						break
+					}
+				}
+			} else {
+				pos++
+			}
+
+			res, pos = formatExpression(tokens, pos, ctx, true)
 			// expression doesn't include template closing
 			res = append(res, tokens[pos])
 		default:
@@ -161,37 +184,12 @@ func formatString(tokens hclwrite.Tokens, pos int, ctx Context) (hclwrite.Tokens
 	return formattedTokens, pos
 }
 
+func formatString(tokens hclwrite.Tokens, pos int, ctx Context) (hclwrite.Tokens, int) {
+	return formatStringLiteral(tokens, pos, ctx, hclsyntax.TokenCQuote)
+}
+
 func formatHeredoc(tokens hclwrite.Tokens, pos int, ctx Context) (hclwrite.Tokens, int) {
-	var res, formattedTokens hclwrite.Tokens
-
-	for {
-		if tokens[pos].Type == hclsyntax.TokenCHeredoc {
-			formattedTokens = append(formattedTokens, tokens[pos])
-			pos++
-			break
-		}
-
-		//nolint:exhaustive // default case handles all the other token types
-		switch tokens[pos].Type {
-		case hclsyntax.TokenTemplateInterp:
-			formattedTokens = append(formattedTokens, tokens[pos])
-			res, pos = formatExpression(tokens, pos+1, ctx, true)
-			// expression doesn't include template closing
-			res = append(res, tokens[pos])
-		case hclsyntax.TokenTemplateControl:
-			formattedTokens = append(formattedTokens, tokens[pos])
-			res, pos = formatExpression(tokens, pos+1, ctx, false)
-			// expression doesn't include template closing
-			res = append(res, tokens[pos])
-		default:
-			res = tokens[pos : pos+1]
-		}
-
-		formattedTokens = append(formattedTokens, res...)
-		pos++
-	}
-
-	return formattedTokens, pos
+	return formatStringLiteral(tokens, pos, ctx, hclsyntax.TokenCHeredoc)
 }
 
 func formatFunction(tokens hclwrite.Tokens, pos int, ctx Context) (hclwrite.Tokens, int) {
