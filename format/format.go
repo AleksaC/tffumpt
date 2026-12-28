@@ -20,8 +20,16 @@ func Format(src []byte, filename string) ([]byte, hcl.Diagnostics) {
 		return nil, diags
 	}
 
-	for _, block := range f.Body().Blocks() {
+	body := f.Body()
+
+	for _, block := range body.Blocks() {
 		formatExpressions(block)
+	}
+
+	for name, attr := range body.Attributes() {
+		ctx := Context{attributeName: name}
+		formattedAttr, _ := formatExpression(attr.Expr().BuildTokens(nil), 0, ctx, true)
+		body.SetAttributeRaw(name, formattedAttr)
 	}
 
 	// hclwrite AST doesn't expose comments and newlines between blocks so we need to handle them separately
@@ -1211,7 +1219,6 @@ func formatCommentsAndNewlines(src []byte, filename string) []byte {
 
 			// there's no need to add newlines between top level blocks since there are none in tfvars file
 			if strings.HasSuffix(filename, ".tfvars") {
-				pos++
 				break
 			}
 

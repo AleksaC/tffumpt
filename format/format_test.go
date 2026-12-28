@@ -595,6 +595,18 @@ func TestFormatNewlines(t *testing.T) {
 			Source:   []byte("a = { foo = \"bar\" } # test\n"),
 			Target:   []byte("a = { foo = \"bar\" } # test\n"),
 		},
+		{
+			Name:     "TfvarsMapCommentDoubleSlash",
+			Filename: "test.tfvars",
+			Source:   []byte("a = { foo = \"bar\" } // test\n"),
+			Target:   []byte("a = { foo = \"bar\" } # test\n"),
+		},
+		{
+			Name:     "TfvarsMapEndOfFile",
+			Filename: "test.tfvars",
+			Source:   []byte("a = { foo = \"bar\" }"),
+			Target:   []byte("a = { foo = \"bar\" }"),
+		},
 	}
 
 	for _, test := range cases {
@@ -932,6 +944,12 @@ func TestFormatMaps(t *testing.T) {
 			Filename: "test.tf",
 			Source:   []byte("locals {\n  map = {\n\n    foo = \"bar\"\n\n\n    # test\n    bar = \"baz\"\n\n  }\n}\n"),
 			Target:   []byte("locals {\n  map = {\n    foo = \"bar\"\n\n    # test\n    bar = \"baz\"\n  }\n}\n"),
+		},
+		{
+			Name:     "Tfvars",
+			Filename: "test.tfvars",
+			Source:   []byte("map = {\n  \"foo\" : \"bar\",\n  \"bar\" : \"baz\",\n}\n"),
+			Target:   []byte("map = {\n  foo = \"bar\"\n  bar = \"baz\"\n}\n"),
 		},
 	}
 
