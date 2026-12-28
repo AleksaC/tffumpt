@@ -933,6 +933,12 @@ func TestFormatMaps(t *testing.T) {
 			Source:   []byte("locals {\n  map = {\n\n    foo = \"bar\"\n\n\n    # test\n    bar = \"baz\"\n\n  }\n}\n"),
 			Target:   []byte("locals {\n  map = {\n    foo = \"bar\"\n\n    # test\n    bar = \"baz\"\n  }\n}\n"),
 		},
+		{
+			Name:     "Tfvars",
+			Filename: "test.tfvars",
+			Source:   []byte("map = {\n  \"foo\" : \"bar\",\n  \"bar\" : \"baz\",\n}\n"),
+			Target:   []byte("map = {\n  foo = \"bar\"\n  bar = \"baz\"\n}\n"),
+		},
 	}
 
 	for _, test := range cases {
