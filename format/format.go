@@ -1212,7 +1212,7 @@ func formatCommentsAndNewlines(src []byte, filename string) []byte {
 			// there's no need to add newlines between top level blocks since there are none in tfvars file
 			if strings.HasSuffix(filename, ".tfvars") {
 				pos++
-				continue
+				break
 			}
 
 			nextToken := tokens[pos+1]

@@ -583,6 +583,18 @@ func TestFormatNewlines(t *testing.T) {
 			Source:   []byte("a = { foo = \"bar\" }\nb = 5"),
 			Target:   []byte("a = { foo = \"bar\" }\nb = 5"),
 		},
+		{
+			Name:     "TfvarsNestedMap",
+			Filename: "test.tfvars",
+			Source:   []byte("a = { foo = { bar = \"baz\" } }\n"),
+			Target:   []byte("a = { foo = { bar = \"baz\" } }\n"),
+		},
+		{
+			Name:     "TfvarsMapComment",
+			Filename: "test.tfvars",
+			Source:   []byte("a = { foo = \"bar\" } # test\n"),
+			Target:   []byte("a = { foo = \"bar\" } # test\n"),
+		},
 	}
 
 	for _, test := range cases {
