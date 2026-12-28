@@ -6,7 +6,7 @@ on:
       - "**.go"
       - "go.mod"
       - "go.sum"
-      - "golangci.yml"
+      - ".golangci.yml"
       - ".github/workflows/lint.yml"
     branches:
       - main

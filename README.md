@@ -31,15 +31,6 @@ or
 wget -O- -nv https://raw.githubusercontent.com/AleksaC/tffumpt/refs/heads/main/install.sh | sh
 ```
 
-Direct download (replace `darwin` and `arm64` with your operating system and CPU architecture):
-
-```
-cd /tmp
-curl -O https://github.com/AleksaC/tffumpt/releases/download/v0.1.0/tffumpt-v0.1.0-darwin-arm64.zip
-unzip -oqj "${ARCHIVE_NAME}" -x "LICENSE*" "README*"
-mv ./tffumpt ~/.local/bin/
-```
-
 Using the go toolchain:
 
 ```shell

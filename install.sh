@@ -65,7 +65,7 @@ fi
 
 INSTALL_DIR="$(cd "${INSTALL_DIR}" && pwd)"
 
-if ! echo "$PATH" | grep -q "${INSTALL_DIR}:"; then
+if ! echo ":$PATH:" | grep -qF ":${INSTALL_DIR}:"; then
     echo "Warning: ${INSTALL_DIR} is not in your PATH."
     echo ""
     echo "You may need to add it to your PATH to use the tffumpt command or change the installation directory by setting the INSTALL_DIR environment variable."
