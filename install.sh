@@ -11,20 +11,29 @@ VERSION="${VERSION:-latest}"
 DRY_RUN="${DRY_RUN:-false}"
 
 http_curl() {
-    local url="$1"
-    local output="$2"
-    shift 2
-    curl -fsSL "$@" "$url" -o "$output"
+    local method="$1"
+    local url="$2"
+    local output="$3"
+
+    case "$method" in
+        GET) curl -fsSL "$url" -o "$output" ;;
+        HEAD) curl -fsSLI "$url" ;;
+    esac
 }
 
 http_wget() {
-    local url="$1"
-    local output="$2"
-    shift 2
-    wget -q "$@" "$url" -O "$output"
+    local method="$1"
+    local url="$2"
+    local output="$3"
+
+    case "$method" in
+        GET) wget -q "$url" -O "$output" ;;
+        HEAD) wget -S --spider "$url" 2>&1 ;; # headers are logged to stderr
+    esac
 }
 
-# http_req url output [args...], use - to output to stdout
+# http_req GET url output - downloads the response body, use - to output to stdout
+# http_req HEAD url       - outputs response headers to stdout, including those of redirects
 http_req() {
     if command -v curl >/dev/null 2>&1; then
         http_curl "$@"
@@ -85,15 +94,16 @@ fi
 ## Version detection
 
 if [ "$VERSION" = "latest" ]; then
-    # parsing with grep and cut isn't reliable, but can't assume jq is available
+    # GitHub API has a low rate limit for unauthenticated requests, so get the
+    # version from the URL that the latest release page redirects to
     VERSION=$(
-        http_req "https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest" - \
-        | grep -oE '"tag_name": \".*\"' \
-        | cut -d':' -f 2 \
-        | cut -d'"' -f 2
+        http_req HEAD "https://github.com/${REPO}/releases/latest" \
+        | tr -d '\r' \
+        | sed -n 's|^ *[Ll]ocation: .*/releases/tag/\([^ ]*\).*|\1|p' \
+        | tail -n 1
     )
     if [ "$VERSION" = "" ]; then
-        echo "Error: Failed to fetch latest version from GitHub API"
+        echo "Error: Failed to fetch latest version from GitHub"
         exit 1
     fi
 fi
@@ -110,7 +120,7 @@ echo "Downloading from: ${DOWNLOAD_URL}"
 if [ "$DRY_RUN" = "false" ]; then
     tmpdir=$(dirname "$(mktemp -ut tmp.XXXXXXXXXX)")
     cd "$tmpdir"
-    http_req "${DOWNLOAD_URL}" "${ARCHIVE_NAME}"
+    http_req GET "${DOWNLOAD_URL}" "${ARCHIVE_NAME}"
 fi
 
 echo "Installing to: ${INSTALL_DIR}"

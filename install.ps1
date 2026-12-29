@@ -37,10 +37,17 @@
 
   $version = $env:VERSION
   if (-not $version -or $version -eq 'latest') {
-    $version = (Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -UseBasicParsing).tag_name
-    if (-not $version) {
-      throw 'Failed to fetch latest version from GitHub API'
+    # GitHub API has a low rate limit for unauthenticated requests, so get the
+    # version from the URL that the latest release page redirects to
+    $request = [Net.WebRequest]::Create("https://github.com/$repo/releases/latest")
+    $request.Method = 'HEAD'
+    $response = $request.GetResponse()
+    $latestUrl = $response.ResponseUri.AbsoluteUri
+    $response.Close()
+    if ($latestUrl -notmatch '/releases/tag/([^/]+)$') {
+      throw 'Failed to fetch latest version from GitHub'
     }
+    $version = $Matches[1]
   }
 
   # Add v prefix if missing
