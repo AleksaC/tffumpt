@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"runtime/debug"
 
 	tffumpt "github.com/AleksaC/tffumpt"
 )
@@ -11,6 +12,10 @@ import (
 var version = "dev" // This will be set by the linker during build
 
 func main() {
+	// we can afford to run GC less often because the process is short-lived,
+	// in order to gain a slight performance improvement
+	debug.SetGCPercent(400)
+
 	flag.Usage = func() {
 		fmt.Print("Usage: tffumpt [options] [files...]\n\n")
 
