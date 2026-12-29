@@ -25,6 +25,11 @@ jobs:
           - ubuntu-24.04-arm
           - macos-latest
           - macos-15-intel
+        downloader:
+          - curl
+        include:
+          - os: ubuntu-latest
+            downloader: wget
       fail-fast: false
 
     runs-on: ${{ matrix.os }}
@@ -39,9 +44,21 @@ jobs:
           mkdir -p $HOME/.local/bin
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
-      - name: Run the install script
+      - name: Run the install script using curl
+        if: matrix.downloader == 'curl'
         run: |
           curl -sSfL https://raw.githubusercontent.com/AleksaC/tffumpt/${{ env.SCRIPT_SHA }}/install.sh | sh
+
+      - name: Run the install script using wget
+        if: matrix.downloader == 'wget'
+        # the script prefers curl, so it needs to be removed to test wget
+        run: |
+          sudo rm "$(command -v curl)"
+          if command -v curl; then
+            echo "curl is still available"
+            exit 1
+          fi
+          wget -O- -nv https://raw.githubusercontent.com/AleksaC/tffumpt/${{ env.SCRIPT_SHA }}/install.sh | sh
 
       - name: Verify installation
         run: tffumpt -version
