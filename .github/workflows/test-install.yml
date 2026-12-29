@@ -4,6 +4,7 @@ on:
   push: &triggers
     paths:
       - "install.sh"
+      - "install.ps1"
       - ".github/workflows/test-install.yml"
     branches:
       - main
@@ -12,10 +13,6 @@ on:
     types:
       - published
 
-defaults:
-  run:
-    shell: bash
-
 jobs:
   test-install:
     strategy:
@@ -23,13 +20,15 @@ jobs:
         os:
           - ubuntu-latest
           - ubuntu-24.04-arm
-          - windows-latest
-          - windows-11-arm
           - macos-latest
           - macos-15-intel
       fail-fast: false
 
     runs-on: ${{ matrix.os }}
+
+    defaults:
+      run:
+        shell: bash
 
     steps:
       - name: Set up test environment
@@ -43,9 +42,51 @@ jobs:
           curl -sSfL https://raw.githubusercontent.com/AleksaC/tffumpt/refs/heads/${{ github.head_ref || github.ref_name }}/install.sh | sh
 
       - name: Verify installation
+        run: tffumpt -version
+
+  test-install-windows:
+    strategy:
+      matrix:
+        os:
+          - windows-latest
+          - windows-11-arm
+        shell:
+          - powershell # Windows PowerShell 5.1, preinstalled on Windows
+          - pwsh
+      fail-fast: false
+
+    runs-on: ${{ matrix.os }}
+
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+
+    steps:
+      - name: Set up test environment
         run: |
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            tffumpt.exe -version
-          else
-            tffumpt -version
-          fi
+          "$env:LOCALAPPDATA\Programs\tffumpt" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Run the install script
+        env:
+          # uses PR source commit when triggered by PR
+          REF: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          irm "https://raw.githubusercontent.com/AleksaC/tffumpt/$env:REF/install.ps1" | iex
+
+      - name: Verify installation
+        run: |
+          tffumpt.exe -version
+
+      - name: Verify architecture
+        # ARM64 Windows can run x64 binaries, so running it isn't enough to tell
+        # whether the right one was installed
+        run: |
+          $bytes = [IO.File]::ReadAllBytes((Get-Command tffumpt.exe).Source)
+          $peHeader = [BitConverter]::ToInt32($bytes, 0x3C)
+          $arch = switch ([BitConverter]::ToUInt16($bytes, $peHeader + 4)) {
+            0x8664 { 'X64' }
+            0xAA64 { 'ARM64' }
+          }
+          if ($arch -ne $env:RUNNER_ARCH) {
+            throw "Expected $env:RUNNER_ARCH binary, got $arch"
+          }

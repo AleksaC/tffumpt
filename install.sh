@@ -40,12 +40,14 @@ http_req() {
 
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 case "$OS" in
-    msys*) OS="windows" ;;
-    mingw*) OS="windows" ;;
-    cygwin*) OS="windows" ;;
-    win*) OS="windows" ;;
     linux) OS="linux" ;;
     darwin) OS="darwin" ;;
+    msys*|mingw*|cygwin*|win*)
+        echo "Error: This script doesn't support Windows. Use the PowerShell script instead:"
+        echo ""
+        echo "  powershell -c \"irm https://raw.githubusercontent.com/${REPO}/refs/heads/main/install.ps1 | iex\""
+        exit 1
+        ;;
     *) echo "Unsupported operating system: $OS"; exit 1 ;;
 esac
 

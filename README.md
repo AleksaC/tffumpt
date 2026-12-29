@@ -19,7 +19,7 @@ free of any BUSL code.
 
 ### Installation
 
-Using the install script:
+Using the install script on Linux and macOS:
 
 ```
 curl -sSfL https://raw.githubusercontent.com/AleksaC/tffumpt/refs/heads/main/install.sh | sh
@@ -29,6 +29,12 @@ or
 
 ```
 wget -O- -nv https://raw.githubusercontent.com/AleksaC/tffumpt/refs/heads/main/install.sh | sh
+```
+
+Using the install script on Windows (run in PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/AleksaC/tffumpt/refs/heads/main/install.ps1 | iex
 ```
 
 Using the go toolchain:
