@@ -4,6 +4,7 @@ on:
   push: &triggers
     paths:
       - "install.sh"
+      - "install.ps1"
       - ".github/workflows/test-install.yml"
     branches:
       - main
@@ -12,9 +13,8 @@ on:
     types:
       - published
 
-defaults:
-  run:
-    shell: bash
+env:
+  SCRIPT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
   test-install:
@@ -23,13 +23,20 @@ jobs:
         os:
           - ubuntu-latest
           - ubuntu-24.04-arm
-          - windows-latest
-          - windows-11-arm
           - macos-latest
           - macos-15-intel
+        downloader:
+          - curl
+        include:
+          - os: ubuntu-latest
+            downloader: wget
       fail-fast: false
 
     runs-on: ${{ matrix.os }}
+
+    defaults:
+      run:
+        shell: bash
 
     steps:
       - name: Set up test environment
@@ -37,15 +44,51 @@ jobs:
           mkdir -p $HOME/.local/bin
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
-      - name: Run the install script
-        # uses PR source ref when triggered by PR
+      - name: Run the install script using curl
+        if: matrix.downloader == 'curl'
         run: |
-          curl -sSfL https://raw.githubusercontent.com/AleksaC/tffumpt/refs/heads/${{ github.head_ref || github.ref_name }}/install.sh | sh
+          curl -sSfL https://raw.githubusercontent.com/AleksaC/tffumpt/${{ env.SCRIPT_SHA }}/install.sh | sh
+
+      - name: Run the install script using wget
+        if: matrix.downloader == 'wget'
+        # the script prefers curl, so it needs to be removed to test wget
+        run: |
+          sudo rm "$(command -v curl)"
+          if command -v curl; then
+            echo "curl is still available"
+            exit 1
+          fi
+          wget -O- -nv https://raw.githubusercontent.com/AleksaC/tffumpt/${{ env.SCRIPT_SHA }}/install.sh | sh
+
+      - name: Verify installation
+        run: tffumpt -version
+
+  test-install-windows:
+    strategy:
+      matrix:
+        os:
+          - windows-latest
+          - windows-11-arm
+        shell:
+          - powershell # Windows PowerShell 5.1, preinstalled on Windows
+          - pwsh
+      fail-fast: false
+
+    runs-on: ${{ matrix.os }}
+
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+
+    steps:
+      - name: Set up test environment
+        run: |
+          "$env:LOCALAPPDATA\Programs\tffumpt" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Run the install script
+        run: |
+          irm "https://raw.githubusercontent.com/AleksaC/tffumpt/${{ env.SCRIPT_SHA }}/install.ps1" | iex
 
       - name: Verify installation
         run: |
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            tffumpt.exe -version
-          else
-            tffumpt -version
-          fi
+          tffumpt.exe -version

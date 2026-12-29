@@ -2,29 +2,36 @@
 
 set -e
 
-REPO_OWNER="AleksaC"
-REPO_NAME="tffumpt"
-REPO="${REPO_OWNER}/${REPO_NAME}"
+REPO="AleksaC/tffumpt"
 
 INSTALL_DIR="${INSTALL_DIR:-${HOME}/.local/bin}"
 VERSION="${VERSION:-latest}"
 DRY_RUN="${DRY_RUN:-false}"
 
 http_curl() {
-    local url="$1"
-    local output="$2"
-    shift 2
-    curl -fsSL "$@" "$url" -o "$output"
+    local method="$1"
+    local url="$2"
+    local output="$3"
+
+    case "$method" in
+        GET) curl -fsSL "$url" -o "$output" ;;
+        HEAD) curl -fsSLI "$url" ;;
+    esac
 }
 
 http_wget() {
-    local url="$1"
-    local output="$2"
-    shift 2
-    wget -q "$@" "$url" -O "$output"
+    local method="$1"
+    local url="$2"
+    local output="$3"
+
+    case "$method" in
+        GET) wget -q "$url" -O "$output" ;;
+        HEAD) wget -S --spider "$url" 2>&1 ;; # headers are logged to stderr
+    esac
 }
 
-# http_req url output [args...], use - to output to stdout
+# http_req GET url output - downloads the response body, use - to output to stdout
+# http_req HEAD url       - outputs response headers to stdout, including those of redirects
 http_req() {
     if command -v curl >/dev/null 2>&1; then
         http_curl "$@"
@@ -40,20 +47,20 @@ http_req() {
 
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 case "$OS" in
-    msys*) OS="windows" ;;
-    mingw*) OS="windows" ;;
-    cygwin*) OS="windows" ;;
-    win*) OS="windows" ;;
-    linux) OS="linux" ;;
-    darwin) OS="darwin" ;;
+    linux|darwin) ;;
+    msys*|mingw*|cygwin*|win*)
+        echo "Error: This script doesn't support Windows. Use the PowerShell script instead:"
+        echo ""
+        echo "  powershell -c \"irm https://raw.githubusercontent.com/${REPO}/refs/heads/main/install.ps1 | iex\""
+        exit 1
+        ;;
     *) echo "Unsupported operating system: $OS"; exit 1 ;;
 esac
 
 ARCH=$(uname -m)
 case "$ARCH" in
     x86_64) ARCH="amd64" ;;
-    aarch64) ARCH="arm64" ;;
-    arm64) ARCH="arm64" ;;
+    aarch64|arm64) ARCH="arm64" ;;
     *) echo "Unsupported architecture: $ARCH"; exit 1 ;;
 esac
 
@@ -83,17 +90,15 @@ fi
 ## Version detection
 
 if [ "$VERSION" = "latest" ]; then
-    # parsing with grep and cut isn't reliable, but can't assume jq is available
-    VERSION=$(
-        http_req "https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest" - \
-        | grep -oE '"tag_name": \".*\"' \
-        | cut -d':' -f 2 \
-        | cut -d'"' -f 2
+    LATEST_URL=$(
+        http_req HEAD "https://github.com/${REPO}/releases/latest" \
+        | tr -d '\r' \
+        | awk 'tolower($1) == "location:" { url = $2 } END { print url }'
     )
-    if [ "$VERSION" = "" ]; then
-        echo "Error: Failed to fetch latest version from GitHub API"
-        exit 1
-    fi
+    case "$LATEST_URL" in
+        */releases/tag/*) VERSION="${LATEST_URL##*/}" ;;
+        *) echo "Error: Failed to fetch latest version from GitHub"; exit 1 ;;
+    esac
 fi
 
 # Add v prefix if missing
@@ -105,16 +110,18 @@ ARCHIVE_NAME="tffumpt-${VERSION}-${OS}-${ARCH}.zip"
 DOWNLOAD_URL="https://github.com/${REPO}/releases/download/${VERSION}/${ARCHIVE_NAME}"
 
 echo "Downloading from: ${DOWNLOAD_URL}"
-if [ "$DRY_RUN" = "false" ]; then
-    tmpdir=$(dirname "$(mktemp -ut tmp.XXXXXXXXXX)")
-    cd "$tmpdir"
-    http_req "${DOWNLOAD_URL}" "${ARCHIVE_NAME}"
+echo "Installing to: ${INSTALL_DIR}"
+
+if [ "$DRY_RUN" != "false" ]; then
+    exit 0
 fi
 
-echo "Installing to: ${INSTALL_DIR}"
-if [ "$DRY_RUN" = "false" ]; then
-    unzip -oqj "${ARCHIVE_NAME}" -x "LICENSE*" "README*"
-    mv tffumpt "${INSTALL_DIR}/"
-fi
+TMP_DIR=$(mktemp -d)
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+cd "$TMP_DIR"
+http_req GET "${DOWNLOAD_URL}" "${ARCHIVE_NAME}"
+unzip -oqj "${ARCHIVE_NAME}" -x "LICENSE*" "README*"
+mv tffumpt "${INSTALL_DIR}/"
 
 echo "Installation complete! The binary has been installed to: ${INSTALL_DIR}/tffumpt"
