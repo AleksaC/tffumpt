@@ -68,7 +68,6 @@ jobs:
 
       - name: Run the install script
         env:
-          # uses PR source commit when triggered by PR
           REF: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           irm "https://raw.githubusercontent.com/AleksaC/tffumpt/$env:REF/install.ps1" | iex

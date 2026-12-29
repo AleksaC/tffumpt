@@ -1,10 +1,3 @@
-# Windows counterpart of install.sh. Supports the same environment variables:
-# INSTALL_DIR, VERSION and DRY_RUN.
-#
-# This script is meant to be piped into iex, so it runs in the user's session:
-#   - everything is inside a script block to avoid leaking variables into it
-#   - errors are thrown, because calling exit would close the user's terminal
-
 & {
   $ErrorActionPreference = 'Stop'
   # The progress bar makes downloads very slow in Windows PowerShell
