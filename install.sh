@@ -2,9 +2,7 @@
 
 set -e
 
-REPO_OWNER="AleksaC"
-REPO_NAME="tffumpt"
-REPO="${REPO_OWNER}/${REPO_NAME}"
+REPO="AleksaC/tffumpt"
 
 INSTALL_DIR="${INSTALL_DIR:-${HOME}/.local/bin}"
 VERSION="${VERSION:-latest}"
@@ -49,8 +47,7 @@ http_req() {
 
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 case "$OS" in
-    linux) OS="linux" ;;
-    darwin) OS="darwin" ;;
+    linux|darwin) ;;
     msys*|mingw*|cygwin*|win*)
         echo "Error: This script doesn't support Windows. Use the PowerShell script instead:"
         echo ""
@@ -63,8 +60,7 @@ esac
 ARCH=$(uname -m)
 case "$ARCH" in
     x86_64) ARCH="amd64" ;;
-    aarch64) ARCH="arm64" ;;
-    arm64) ARCH="arm64" ;;
+    aarch64|arm64) ARCH="arm64" ;;
     *) echo "Unsupported architecture: $ARCH"; exit 1 ;;
 esac
 
@@ -96,16 +92,15 @@ fi
 if [ "$VERSION" = "latest" ]; then
     # GitHub API has a low rate limit for unauthenticated requests, so get the
     # version from the URL that the latest release page redirects to
-    VERSION=$(
+    LATEST_URL=$(
         http_req HEAD "https://github.com/${REPO}/releases/latest" \
         | tr -d '\r' \
-        | sed -n 's|^ *[Ll]ocation: .*/releases/tag/\([^ ]*\).*|\1|p' \
-        | tail -n 1
+        | awk 'tolower($1) == "location:" { url = $2 } END { print url }'
     )
-    if [ "$VERSION" = "" ]; then
-        echo "Error: Failed to fetch latest version from GitHub"
-        exit 1
-    fi
+    case "$LATEST_URL" in
+        */releases/tag/*) VERSION="${LATEST_URL##*/}" ;;
+        *) echo "Error: Failed to fetch latest version from GitHub"; exit 1 ;;
+    esac
 fi
 
 # Add v prefix if missing
@@ -117,16 +112,18 @@ ARCHIVE_NAME="tffumpt-${VERSION}-${OS}-${ARCH}.zip"
 DOWNLOAD_URL="https://github.com/${REPO}/releases/download/${VERSION}/${ARCHIVE_NAME}"
 
 echo "Downloading from: ${DOWNLOAD_URL}"
-if [ "$DRY_RUN" = "false" ]; then
-    tmpdir=$(dirname "$(mktemp -ut tmp.XXXXXXXXXX)")
-    cd "$tmpdir"
-    http_req GET "${DOWNLOAD_URL}" "${ARCHIVE_NAME}"
+echo "Installing to: ${INSTALL_DIR}"
+
+if [ "$DRY_RUN" != "false" ]; then
+    exit 0
 fi
 
-echo "Installing to: ${INSTALL_DIR}"
-if [ "$DRY_RUN" = "false" ]; then
-    unzip -oqj "${ARCHIVE_NAME}" -x "LICENSE*" "README*"
-    mv tffumpt "${INSTALL_DIR}/"
-fi
+TMP_DIR=$(mktemp -d)
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+cd "$TMP_DIR"
+http_req GET "${DOWNLOAD_URL}" "${ARCHIVE_NAME}"
+unzip -oqj "${ARCHIVE_NAME}" -x "LICENSE*" "README*"
+mv tffumpt "${INSTALL_DIR}/"
 
 echo "Installation complete! The binary has been installed to: ${INSTALL_DIR}/tffumpt"
