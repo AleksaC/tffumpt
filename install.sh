@@ -36,6 +36,15 @@ http_req() {
     fi
 }
 
+# prints the URL that the given URL redirects to
+http_redirect_url() {
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSLI -o /dev/null -w '%{url_effective}' "$1"
+    else
+        wget -S --spider "$1" 2>&1 | tr -d '\r' | sed -n 's/^ *[Ll]ocation: *\([^ ]*\).*/\1/p' | tail -n 1
+    fi
+}
+
 ## Platform detection
 
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
@@ -85,17 +94,13 @@ fi
 ## Version detection
 
 if [ "$VERSION" = "latest" ]; then
-    # parsing with grep and cut isn't reliable, but can't assume jq is available
-    VERSION=$(
-        http_req "https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest" - \
-        | grep -oE '"tag_name": \".*\"' \
-        | cut -d':' -f 2 \
-        | cut -d'"' -f 2
-    )
-    if [ "$VERSION" = "" ]; then
-        echo "Error: Failed to fetch latest version from GitHub API"
-        exit 1
-    fi
+    # GitHub API has a low rate limit for unauthenticated requests, so get the
+    # version from the URL that the latest release page redirects to
+    LATEST_URL=$(http_redirect_url "https://github.com/${REPO}/releases/latest") || true
+    case "$LATEST_URL" in
+        */releases/tag/*) VERSION="${LATEST_URL##*/}" ;;
+        *) echo "Error: Failed to fetch latest version from GitHub"; exit 1 ;;
+    esac
 fi
 
 # Add v prefix if missing
