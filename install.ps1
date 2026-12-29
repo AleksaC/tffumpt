@@ -37,8 +37,6 @@
 
   $version = $env:VERSION
   if (-not $version -or $version -eq 'latest') {
-    # GitHub API has a low rate limit for unauthenticated requests, so get the
-    # version from the URL that the latest release page redirects to
     $request = [Net.WebRequest]::Create("https://github.com/$repo/releases/latest")
     $request.Method = 'HEAD'
     $response = $request.GetResponse()

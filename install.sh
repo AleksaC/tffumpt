@@ -90,8 +90,6 @@ fi
 ## Version detection
 
 if [ "$VERSION" = "latest" ]; then
-    # GitHub API has a low rate limit for unauthenticated requests, so get the
-    # version from the URL that the latest release page redirects to
     LATEST_URL=$(
         http_req HEAD "https://github.com/${REPO}/releases/latest" \
         | tr -d '\r' \
