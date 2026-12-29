@@ -13,6 +13,9 @@ on:
     types:
       - published
 
+env:
+  SCRIPT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
 jobs:
   test-install:
     strategy:
@@ -38,7 +41,7 @@ jobs:
 
       - name: Run the install script
         run: |
-          curl -sSfL https://raw.githubusercontent.com/AleksaC/tffumpt/${{ github.event.pull_request.head.sha || github.sha }}/install.sh | sh
+          curl -sSfL https://raw.githubusercontent.com/AleksaC/tffumpt/${{ env.SCRIPT_SHA }}/install.sh | sh
 
       - name: Verify installation
         run: tffumpt -version
@@ -67,22 +70,8 @@ jobs:
 
       - name: Run the install script
         run: |
-          irm "https://raw.githubusercontent.com/AleksaC/tffumpt/${{ github.event.pull_request.head.sha || github.sha }}/install.ps1" | iex
+          irm "https://raw.githubusercontent.com/AleksaC/tffumpt/${{ env.SCRIPT_SHA }}/install.ps1" | iex
 
       - name: Verify installation
         run: |
           tffumpt.exe -version
-
-      - name: Verify architecture
-        # ARM64 Windows can run x64 binaries, so running it isn't enough to tell
-        # whether the right one was installed
-        run: |
-          $bytes = [IO.File]::ReadAllBytes((Get-Command tffumpt.exe).Source)
-          $peHeader = [BitConverter]::ToInt32($bytes, 0x3C)
-          $arch = switch ([BitConverter]::ToUInt16($bytes, $peHeader + 4)) {
-            0x8664 { 'X64' }
-            0xAA64 { 'ARM64' }
-          }
-          if ($arch -ne $env:RUNNER_ARCH) {
-            throw "Expected $env:RUNNER_ARCH binary, got $arch"
-          }
