@@ -860,7 +860,7 @@ func formatMap(tokens hclwrite.Tokens, pos int, ctx Context) (hclwrite.Tokens, i
 				// reserved for map literals inside
 				if IsIdentifier(value) && value != "for" {
 					res = hclwrite.Tokens{&hclwrite.Token{
-						// important to set teokn type to identifier, otherwise we may lose spaces!
+						// important to set token type to identifier, otherwise we may lose spaces!
 						Type:         hclsyntax.TokenIdent,
 						Bytes:        res[1].Bytes,
 						SpacesBefore: res[0].SpacesBefore,
@@ -1136,6 +1136,9 @@ func isClosingBracket(token *hclwrite.Token) bool {
 
 // https://developer.hashicorp.com/terraform/language/syntax/configuration#identifiers
 func IsIdentifier(s string) bool {
+	if len(s) < 1 {
+		return false
+	}
 	for i, r := range s {
 		// first character cannot be a digit or '-'
 		if i == 0 && (unicode.IsDigit(r) || r == '-') {
