@@ -70,7 +70,7 @@ The configuration you need to add to `.pre-commit-config.yaml` looks something l
 ```yaml
 repos:
   - repo: https://github.com/AleksaC/tffumpt
-    rev: v0.1.1
+    rev: v0.2.0
     hooks:
       - id: tffumpt
 ```
