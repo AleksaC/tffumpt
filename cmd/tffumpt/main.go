@@ -9,7 +9,24 @@ import (
 	tffumpt "github.com/AleksaC/tffumpt"
 )
 
-var version = "dev" // This will be set by the linker during build
+const devVersion = "dev"
+
+var version = devVersion // This will be set by the linker during release builds
+
+// getVersion falls back to the module version recorded by the go command when
+// the version wasn't set by the linker, e.g. when installed using go install
+func getVersion() string {
+	if version != devVersion {
+		return version
+	}
+
+	info, ok := debug.ReadBuildInfo()
+	if !ok || info.Main.Version == "" || info.Main.Version == "(devel)" {
+		return version
+	}
+
+	return info.Main.Version
+}
 
 func main() {
 	// we can afford to run GC less often because the process is short-lived,
@@ -45,7 +62,7 @@ func main() {
 	flag.Parse()
 
 	if *versionFlag {
-		fmt.Println(version)
+		fmt.Println(getVersion())
 		return
 	}
 
