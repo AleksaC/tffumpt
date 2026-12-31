@@ -1000,6 +1000,10 @@ func formatMap(tokens hclwrite.Tokens, pos int, ctx Context) (hclwrite.Tokens, i
 			if shouldBeComment.Type != hclsyntax.TokenComment || !isSingleLineComment(shouldBeComment.Bytes) {
 				log.Fatalf("Expected `\\n`, `,` or '}', got `%s`", tokens[pos].Bytes)
 			}
+			if !isMultiLine {
+				mapElements = adjustMapDelimiters(mapElements)
+			}
+			isMultiLine = true
 		}
 
 		mapElement = append(mapElement, tokens[pos])

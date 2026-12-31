@@ -916,6 +916,12 @@ func TestFormatMaps(t *testing.T) {
 			Target:   []byte("locals {\n  map = { /*test*/\n    foo = \"bar\"\n    bar = \"baz\" /*test*/\n  }\n}\n"),
 		},
 		{
+			Name:     "BraceInlineElementsComment",
+			Filename: "test.tf",
+			Source:   []byte("locals {\n  map = { foo = \"bar\" # test\n    bar = \"baz\"\n  }\n}\n"),
+			Target:   []byte("locals {\n  map = {\n    foo = \"bar\" # test\n    bar = \"baz\"\n  }\n}\n"),
+		},
+		{
 			Name:     "BraceInlineElementsTrailingComma",
 			Filename: "test.tf",
 			Source:   []byte("locals {\n  map = { foo = \"bar\",\n  bar = \"baz\", }\n}\n"),
