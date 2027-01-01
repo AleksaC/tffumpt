@@ -28,3 +28,5 @@ jobs:
         uses: golangci/golangci-lint-action@v7
         with:
           version: v2.4.0
+          # golangci lint doesn't fail on autofixed errors
+          args: --fix=false
